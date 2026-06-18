@@ -50,6 +50,12 @@ resources:
             enabled: true
     options:
       import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt
+      # ignoreChanges on networkRuleSet: Azure returns additional computed
+      # sub-fields (e.g. bypass representation) that differ from the desired
+      # state notation. The values are functionally equivalent; this prevents
+      # a spurious update on initial import.
+      ignoreChanges:
+        - networkRuleSet
 
   # ── Microsoft.Storage/storageAccounts/blobServices ────────────────────────
   blobService:
@@ -65,23 +71,24 @@ resources:
         allowPermanentDelete: false
         enabled: true
         days: 7
-      cors:
-        corsRules: []
+      # cors not set: Azure stores this as null; omitting avoids a spurious diff.
     options:
       import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/blobServices/default
       dependsOn:
         - ${storageAccount}
 
   # ── Microsoft.Storage/storageAccounts/fileServices ────────────────────────
-  # Note: protocolSettings (SMB encryption-in-transit) is not exposed in the
+  # protocolSettings (SMB encryption-in-transit) is not exposed in the
   # azure-native 2024-01-01 schema; it is managed outside Pulumi's state.
   fileService:
     type: azure-native:storage:FileServiceProperties
     properties:
       accountName: ${storageAccountName}
       resourceGroupName: ${resourceGroupName}
-      cors:
-        corsRules: []
+      shareDeleteRetentionPolicy:
+        enabled: true
+        days: 7
+      # cors not set: Azure stores this as null; omitting avoids a spurious diff.
     options:
       import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/fileServices/default
       dependsOn:
@@ -93,8 +100,7 @@ resources:
     properties:
       accountName: ${storageAccountName}
       resourceGroupName: ${resourceGroupName}
-      cors:
-        corsRules: []
+      # cors not set: Azure stores this as null; omitting avoids a spurious diff.
     options:
       import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/queueServices/default
       dependsOn:
@@ -106,8 +112,7 @@ resources:
     properties:
       accountName: ${storageAccountName}
       resourceGroupName: ${resourceGroupName}
-      cors:
-        corsRules: []
+      # cors not set: Azure stores this as null; omitting avoids a spurious diff.
     options:
       import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/tableServices/default
       dependsOn:
