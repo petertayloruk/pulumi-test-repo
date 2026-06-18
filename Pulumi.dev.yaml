@@ -1,0 +1,2 @@
+environment:
+  - pulumi-test-repo/dev

@@ -1,0 +1,118 @@
+name: pulumi-test-repo
+description: Azure Storage Account managed by Pulumi (migrated from ARM template)
+runtime: yaml
+
+# ARM template parameters are represented as Pulumi config.
+# Override per-stack in Pulumi.<stack>.yaml if needed.
+config:
+  resourceGroupName:
+    type: string
+    default: pulumi-test
+  storageAccountName:
+    type: string
+    default: pulumitestpt
+
+resources:
+  # ── Microsoft.Storage/storageAccounts ─────────────────────────────────────
+  storageAccount:
+    type: azure-native:storage:StorageAccount
+    properties:
+      # Explicit name required; auto-naming disabled for existing imported resources.
+      accountName: ${storageAccountName}
+      resourceGroupName: ${resourceGroupName}
+      location: uksouth
+      sku:
+        name: Standard_LRS
+      kind: StorageV2
+      accessTier: Hot
+      allowBlobPublicAccess: false
+      allowCrossTenantReplication: false
+      allowSharedKeyAccess: true
+      defaultToOAuthAuthentication: false
+      dnsEndpointType: Standard
+      enableHttpsTrafficOnly: true
+      minimumTlsVersion: TLS1_2
+      publicNetworkAccess: Enabled
+      networkRuleSet:
+        bypass: AzureServices
+        defaultAction: Allow
+        ipRules: []
+        virtualNetworkRules: []
+      encryption:
+        requireInfrastructureEncryption: false
+        keySource: Microsoft.Storage
+        services:
+          blob:
+            keyType: Account
+            enabled: true
+          file:
+            keyType: Account
+            enabled: true
+    options:
+      import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt
+
+  # ── Microsoft.Storage/storageAccounts/blobServices ────────────────────────
+  blobService:
+    type: azure-native:storage:BlobServiceProperties
+    properties:
+      accountName: ${storageAccountName}
+      resourceGroupName: ${resourceGroupName}
+      blobServicesName: default
+      containerDeleteRetentionPolicy:
+        enabled: true
+        days: 7
+      deleteRetentionPolicy:
+        allowPermanentDelete: false
+        enabled: true
+        days: 7
+      cors:
+        corsRules: []
+    options:
+      import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/blobServices/default
+      dependsOn:
+        - ${storageAccount}
+
+  # ── Microsoft.Storage/storageAccounts/fileServices ────────────────────────
+  # Note: protocolSettings (SMB encryption-in-transit) is not exposed in the
+  # azure-native 2024-01-01 schema; it is managed outside Pulumi's state.
+  fileService:
+    type: azure-native:storage:FileServiceProperties
+    properties:
+      accountName: ${storageAccountName}
+      resourceGroupName: ${resourceGroupName}
+      cors:
+        corsRules: []
+    options:
+      import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/fileServices/default
+      dependsOn:
+        - ${storageAccount}
+
+  # ── Microsoft.Storage/storageAccounts/queueServices ──────────────────────
+  queueService:
+    type: azure-native:storage:QueueServiceProperties
+    properties:
+      accountName: ${storageAccountName}
+      resourceGroupName: ${resourceGroupName}
+      cors:
+        corsRules: []
+    options:
+      import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/queueServices/default
+      dependsOn:
+        - ${storageAccount}
+
+  # ── Microsoft.Storage/storageAccounts/tableServices ──────────────────────
+  tableService:
+    type: azure-native:storage:TableServiceProperties
+    properties:
+      accountName: ${storageAccountName}
+      resourceGroupName: ${resourceGroupName}
+      cors:
+        corsRules: []
+    options:
+      import: /subscriptions/b0db2e87-9699-450a-89a4-b925d6964e45/resourceGroups/pulumi-test/providers/Microsoft.Storage/storageAccounts/pulumitestpt/tableServices/default
+      dependsOn:
+        - ${storageAccount}
+
+outputs:
+  storageAccountId: ${storageAccount.id}
+  primaryEndpoints: ${storageAccount.primaryEndpoints}
